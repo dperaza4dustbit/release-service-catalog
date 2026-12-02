@@ -6,18 +6,24 @@ metadata:
 spec:
   description: |
     Upload npm package tarballs to a Pulp npm repository via the synchronous
-    content upload API. Sets tl.compliance_level from adjacent
+    content upload API. Sets lw.compliance_level from adjacent
     *.tl-compliance.json sidecars when present. When ATTESTATION_IMAGE_PREFIX
     (or COMPLIANCE_IMAGE_PREFIX) is set, signs adjacent .tgz with cosign
     (generate-and-sign-npm-attestations), pushes attestation OCI to Quay, and
-    sets tl.oci_registry_base / tl.attestation_oci_digest /
-    tl.attestation_predicate_type.     Idempotent: skips packages already present
-    with matching sha256. Same name/version with different content fails unless
+    sets lw.oci_registry_base / lw.attestation_oci_digest /
+    lw.attestation_predicate_type. A matching application/vnd.cyclonedx+json
+    referrer is required when a compliance/attestation image prefix is set;
+    it is signed with the same cosign material as package attestations,
+    republished, and labeled lw.sbom_oci_digest / lw.sbom_artifact_type /
+    lw.sbom_attestation_oci_digest / lw.sbom_attestation_predicate_type.
+    SBOM_REPOSITORY_URL must match the CycloneDX purl repository_url when
+    set. Idempotent: skips packages already present with matching sha256.
+    Same name/version with different content fails unless
     ALLOW_CONTENT_REPLACE=true (then remove → destroy holding versions →
     orphan-cleanup that content href → re-upload). On skip, still applies
-    compliance and attestation labels so reruns can attach metadata. Requires
-    at least one .tgz under FILES_DIR. Business logic runs as npm-release-upload
-    in the slan-cuan image.
+    compliance, attestation, and SBOM labels so reruns can attach metadata.
+    Requires at least one .tgz under FILES_DIR. Business logic runs as
+    npm-release-upload in the slan-cuan image.
   params:
     - name: SERVICE_ACCOUNT_SECRET_NAME
       type: string
@@ -35,6 +41,13 @@ spec:
       type: string
       description: When true, fail if signing material or .att files are missing
       default: "false"
+    - name: SBOM_REPOSITORY_URL
+      type: string
+      description: >
+        Customer-facing distribution URL that must match the CycloneDX purl
+        repository_url qualifier (fail on mismatch). Example:
+        https://packages.redhat.com/lightwell/javascript/validated/
+      default: ""
     - name: ALLOW_CONTENT_REPLACE
       type: string
       description: >
@@ -63,8 +76,8 @@ spec:
     - name: COMPLIANCE_IMAGE_PREFIX
       type: string
       description: >
-        Quay repository prefix used for attestation OCI (and shared
-        tl.oci_registry_base). Empty skips sign + attestation publish
+        Quay repository prefix used for attestation and SBOM OCI (and shared
+        lw.oci_registry_base). Empty skips sign + attestation/SBOM publish
       default: ""
     - name: ATTESTATION_IMAGE_PREFIX
       type: string
@@ -143,6 +156,8 @@ spec:
         value: $(params.ATTESTATION_IMAGE_PREFIX)
       - name: REQUIRE_ATTESTATIONS
         value: $(params.REQUIRE_ATTESTATIONS)
+      - name: SBOM_REPOSITORY_URL
+        value: $(params.SBOM_REPOSITORY_URL)
       - name: ALLOW_CONTENT_REPLACE
         value: $(params.ALLOW_CONTENT_REPLACE)
       - name: FILES_DIR
@@ -179,7 +194,7 @@ spec:
         - name: sourceDataArtifact
           value: $(params.sourceDataArtifact)
     - name: upload
-      image: quay.io/light-factory/slan-cuan:latest@sha256:818a7dd3df6325103b2d759394182ce618ab7660da1c377d427a9d1a873015cd
+      image: quay.io/light-factory/slan-cuan:25f5a4f867f1802ec0f61043b591579697e734a0@sha256:118f3273d0f55fd0a7770e1e0d8628661e9a366433404d84b07f4edfd99880d8
       volumeMounts:
         - name: service-account-secret
           mountPath: "/etc/service-account-secret"
