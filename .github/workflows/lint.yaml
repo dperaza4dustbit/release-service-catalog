@@ -173,6 +173,9 @@ jobs:
         with:
           fail-on-error: true
           verbose: true
+          # RSC pipelines use resolver: git; tektor main (2026-12-01+)
+          # disables remote resolvers unless explicitly opted in.
+          allow-remote-resolvers: true
           task-dir: ./tasks
           params: |
             taskGitRevision=${{

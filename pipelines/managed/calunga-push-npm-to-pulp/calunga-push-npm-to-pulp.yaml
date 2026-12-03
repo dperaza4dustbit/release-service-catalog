@@ -219,6 +219,11 @@ spec:
                 "resultIndex": 11,
                 "key": ".pulp.allowContentReplace",
                 "default": "false"
+              },
+              {
+                "resultIndex": 12,
+                "key": ".pulp.sbomRepositoryUrl",
+                "default": ""
               }
             ]
 
@@ -379,6 +384,8 @@ spec:
           value: $(tasks.collect-task-params.results.extractedValues[10])
         - name: ALLOW_CONTENT_REPLACE
           value: $(tasks.collect-task-params.results.extractedValues[11])
+        - name: SBOM_REPOSITORY_URL
+          value: $(tasks.collect-task-params.results.extractedValues[12])
         - name: sourceDataArtifact
           value: "$(tasks.extract-npm-artifacts.results.sourceDataArtifact)"
         - name: dataDir
