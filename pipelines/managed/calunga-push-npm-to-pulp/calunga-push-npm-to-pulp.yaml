@@ -22,8 +22,9 @@ spec:
     pulp.requireAttestations (default false) fails closed when signing material
     or .att files are missing; pulp.allowContentReplace (default false) replaces
     same name@version on sha256 mismatch via targeted orphan cleanup.
-    extract-npm-artifacts trustedProvenanceNamespaces is the Snapshot
-    namespace (collect-data.snapshotNamespace), not the task default.
+    extract uses slan-cuan javascript extract (Python); trustedProvenanceNamespaces
+    is the Snapshot namespace (collect-data.snapshotNamespace), not the task default.
+    Sets allowSubjectImageNamespace true for LKO builds that lack PAC/Results.
     create-advisory runs when data.lightwell.createAdvisory is "true"
     (default); set "false" to skip Errata advisory creation.
 
@@ -79,7 +80,15 @@ spec:
       type: string
       description: The revision in the slanCuanGitUrl repo to be used
       # Pinned to an immutable commit, following the standard convention.
-      default: 80e07cb9e97cc793263ec6ff3d82d0ce45157331
+      # Image digests live in slan-cuan tekton/tasks/**, not here.
+      # e421470: LKO subject-ns trust (opt-in) + image pin for e177ce9.
+      default: e4214705f03b9336c8595c18196ee64ceefcbc64
+    - name: registry-auth-secret
+      type: string
+      description: |
+        Kubernetes Secret name for registry authentication (.dockerconfigjson).
+        Used by slan-cuan javascript extract for image pulls and Chains provenance
+      default: "registry-auth"
     - name: config
       description: Name of the ConfigMap with config options, e.g. ociStorage
       type: string
@@ -328,16 +337,18 @@ spec:
         - reduce-snapshot
         - collect-signing-params
 
+    # Python extract (slan-cuan javascript extract). Image digest is whatever
+    # slanCuanGitRevision's task YAML pins — bump that revision before merge.
     - name: extract-npm-artifacts
       taskRef:
         resolver: "git"
         params:
           - name: url
-            value: $(params.taskGitUrl)
+            value: $(params.slanCuanGitUrl)
           - name: revision
-            value: $(params.taskGitRevision)
+            value: $(params.slanCuanGitRevision)
           - name: pathInRepo
-            value: tasks/managed/extract-npm-artifacts/extract-npm-artifacts.yaml
+            value: tekton/tasks/javascript/slan-cuan-javascript-extract.yaml
       params:
         - name: SNAPSHOT_PATH
           value: $(tasks.collect-data.results.snapshotSpec)
@@ -345,14 +356,12 @@ spec:
           value: "$(tasks.reduce-snapshot.results.sourceDataArtifact)"
         - name: ociStorage
           value: $(tasks.config.results.ociStorage)
-        - name: taskGitUrl
+        - name: catalogGitUrl
           value: $(params.taskGitUrl)
-        - name: taskGitRevision
+        - name: catalogGitRevision
           value: $(params.taskGitRevision)
         - name: dataDir
           value: $(params.dataDir)
-        - name: dataPath
-          value: $(tasks.collect-data.results.data)
         - name: orasOptions
           value: $(params.orasOptions)
         - name: trustedArtifactsDebug
@@ -361,6 +370,12 @@ spec:
           value: $(params.ociArtifactExpiresAfter)
         - name: trustedProvenanceNamespaces
           value: $(tasks.collect-data.results.snapshotNamespace)
+        # LKO builds lack PAC/Results/invocationId; opt in to subject-path
+        # namespace trust (slan-cuan default is false).
+        - name: allowSubjectImageNamespace
+          value: "true"
+        - name: REGISTRY_AUTH_SECRET
+          value: $(params.registry-auth-secret)
       runAfter:
         - verify-conforma
 
