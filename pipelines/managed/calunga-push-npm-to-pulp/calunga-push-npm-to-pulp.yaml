@@ -83,9 +83,9 @@ spec:
       description: The revision in the slanCuanGitUrl repo to be used
       # Pinned to an immutable commit, following the standard convention.
       # Image digests live in slan-cuan tekton/tasks/**, not here.
-      # c14cc58: image pin for e2688c3 (select-oci-auth for npm SBOM and
-      # closure Quay pushes; covers extract, upload, and closure-update).
-      default: c14cc58197e4ec5719ec3921f7859703a37a2bd1
+      # 154b162: image pin for 60e902c (closure PULP_CERT_SECRET default
+      # pulp-client-cert-unset; covers extract, upload, and closure-update).
+      default: 154b1629fcd83631dd6b2d4cfbcaa961a0bf3f73
     - name: registry-auth-secret
       type: string
       description: |
