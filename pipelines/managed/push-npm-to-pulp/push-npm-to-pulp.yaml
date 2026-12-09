@@ -74,8 +74,9 @@ spec:
       description: The revision in the slanCuanGitUrl repo to be used
       # Pinned to an immutable commit, following the standard convention.
       # Image digests live in slan-cuan tekton/tasks/**, not here.
-      # e421470: LKO subject-ns trust (opt-in) + image pin for e177ce9.
-      default: e4214705f03b9336c8595c18196ee64ceefcbc64
+      # c14cc58: image pin for e2688c3 (select-oci-auth for npm SBOM Quay
+      # pushes; covers extract and upload).
+      default: c14cc58197e4ec5719ec3921f7859703a37a2bd1
     - name: registry-auth-secret
       type: string
       description: |
